@@ -554,6 +554,82 @@
       }
     },
     {
+      "id": "demo",
+      "version": 1,
+      "status": "available",
+      "engine": "directed",
+      "name": "Live Demo",
+      "category": "Product",
+      "tagline": "Your real site, clicked through on camera",
+      "description": "A screen recording of the live product: Carbon opens the website, scrolls the homepage and clicks into two of its own pages with a visible cursor, and plays it in a clean browser window between a title card and a try-it card.",
+      "bestFor": [
+        "hackathon demos",
+        "project submissions",
+        "LinkedIn",
+        "web apps"
+      ],
+      "inputs": [
+        "site"
+      ],
+      "shows": [
+        "site"
+      ],
+      "records": true,
+      "lengths": [
+        30,
+        15
+      ],
+      "music": "glass",
+      "requires": [],
+      "transition": {
+        "kind": "fade",
+        "frames": 12
+      },
+      "motion": "Real page footage, eased push-ins, a soft fade between stops; nothing fake on screen.",
+      "typography": "Geist display for the name, Geist Mono labels, one label chip per page.",
+      "director": "Write like a founder demoing their product to judges: the tagline is the one-line pitch in plain words, outroHeadline invites people to try it (max 22 chars). The video itself is real footage of the site, so never describe screens or features that are not in FACTS.",
+      "references": [
+        "Arcade / Screen Studio product demos (study: cursor-led walkthroughs)"
+      ],
+      "scenes": {
+        "15": [
+          {
+            "scene": "demo.intro",
+            "frames": 80
+          },
+          {
+            "scene": "demo.walk",
+            "frames": 280
+          },
+          {
+            "scene": "demo.outro",
+            "frames": 100
+          }
+        ],
+        "30": [
+          {
+            "scene": "demo.intro",
+            "frames": 120
+          },
+          {
+            "scene": "demo.walk",
+            "frames": 600
+          },
+          {
+            "scene": "demo.outro",
+            "frames": 180
+          }
+        ]
+      },
+      "preview": {
+        "poster": "/media/styles/demo.jpg",
+        "clip": "/media/styles/demo.mp4",
+        "sample": "carbons-codes",
+        "posterFrame": 300,
+        "clipFrom": 120
+      }
+    },
+    {
       "id": "signal",
       "version": 1,
       "status": "available",

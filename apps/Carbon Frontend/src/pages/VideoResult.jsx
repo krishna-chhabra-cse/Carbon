@@ -10,6 +10,8 @@ const STEPS = [
   { key: 'queued', label: 'In the queue' },
   { key: 'reading', label: 'Reading the repo / site' },
   { key: 'storyboard', label: 'Writing the storyboard' },
+  // Only for Live Demo, which records a walkthrough of the site.
+  { key: 'recording', label: 'Recording your site' },
   { key: 'rendering', label: 'Rendering frames' },
   { key: 'deck', label: 'Building the deck' },
   { key: 'done', label: 'Ready' },
@@ -63,7 +65,8 @@ export default function VideoResult() {
     }
   };
 
-  const stepIdx = job ? Math.max(0, STEPS.findIndex((s) => s.key === (job.status === 'queued' ? 'queued' : job.step))) : 0;
+  const steps = STEPS.filter((s) => s.key !== 'recording' || job?.style === 'demo' || job?.step === 'recording');
+  const stepIdx = job ? Math.max(0, steps.findIndex((s) => s.key === (job.status === 'queued' ? 'queued' : job.step))) : 0;
   const repoUrl = job?.type === 'repo' ? job.url : null;
 
   return (
@@ -158,11 +161,11 @@ export default function VideoResult() {
             <h1 className="cx-h1 text-4xl md:text-5xl break-all">{job.url.replace(/^https?:\/\/(www\.)?/, '')}</h1>
             <div className="cx-progress mt-8"><div style={{ width: `${Math.max(4, Math.round(job.progress * 100))}%` }} /></div>
             <div className="mt-2 cx-mono text-sm flex justify-between" style={{ color: 'var(--cx-dim)' }}>
-              <span>{job.status === 'queued' ? `Position ${job.queuePosition} in queue` : STEPS[stepIdx]?.label}</span>
+              <span>{job.status === 'queued' ? `Position ${job.queuePosition} in queue` : steps[stepIdx]?.label}</span>
               <span>{Math.round(job.progress * 100)}%</span>
             </div>
             <ol className="mt-8 space-y-3">
-              {STEPS.slice(1, 5).map((s, i) => {
+              {steps.slice(1, -1).map((s, i) => {
                 const idx = i + 1;
                 const done = stepIdx > idx;
                 const active = stepIdx === idx;

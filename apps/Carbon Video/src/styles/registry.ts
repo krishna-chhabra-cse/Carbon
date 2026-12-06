@@ -16,6 +16,9 @@ export type CatalogStyle = {
   description: string;
   bestFor: string[];
   inputs: ("repo" | "site")[];
+  // What its scenes can put on screen, and whether it plays a recorded walkthrough of the site.
+  shows?: ("code" | "numbers" | "site")[];
+  records?: boolean;
   lengths: number[];
   music: string;
   requires?: string[];

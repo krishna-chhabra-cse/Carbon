@@ -2,13 +2,16 @@
 // src/styles/catalog.json, a poster still and an 8 s muted clip, drawn by the
 // real renderer from one of the sample storyboards in scripts/gallery/
 // (built by the real pipeline from github.com/fastify/fastify and
-// carbons.codes). Output: apps/Carbon Frontend/public/media/styles/<id>.jpg|.mp4
+// carbons.codes). A style that plays a recorded walkthrough (catalog
+// `records`) gets a fresh recording of the sample site. Output: apps/Carbon Frontend/public/media/styles/<id>.jpg|.mp4
 //   node scripts/style-gallery.mjs [style ...] [--no-clip]
 import { renderMedia, renderStill, selectComposition } from "@remotion/renderer";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromiumOptionsFor, getServeUrl } from "./render-video.mjs";
+import { chromiumOptionsFor, getServeUrl, serveWalkthrough } from "./render-video.mjs";
+import { recordSite } from "./record-site.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PUBLIC = path.resolve(ROOT, "..", "Carbon Frontend", "public");
@@ -47,15 +50,25 @@ const direct = (style, base) => {
 const serveUrl = await getServeUrl();
 for (const style of styles) {
   const { sample: name, posterFrame, clipFrom = 0 } = style.preview;
-  const inputProps = direct(style, sample(name));
+  let inputProps = direct(style, sample(name));
+  let close = async () => {};
+  if (style.records) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "carbon-walk-"));
+    const rec = await recordSite(`https://${inputProps.meta.domain}/`, dir);
+    ({ storyboard: inputProps, close } = await serveWalkthrough({ ...inputProps, walkthrough: { ...rec, dir } }));
+  }
   const chromiumOptions = chromiumOptionsFor(inputProps);
   const composition = await selectComposition({ serveUrl, id: "LaunchVideo", inputProps, chromiumOptions });
   const poster = path.join(PUBLIC, style.preview.poster);
   fs.mkdirSync(path.dirname(poster), { recursive: true });
   await renderStill({ composition, serveUrl, inputProps, frame: posterFrame, output: poster, imageFormat: "jpeg", jpegQuality: 82, scale: 0.5, chromiumOptions });
   console.log(poster);
-  if (noClip || !style.preview.clip) continue;
+  if (noClip || !style.preview.clip) {
+    await close();
+    continue;
+  }
   const clip = path.join(PUBLIC, style.preview.clip);
   await renderMedia({ composition, serveUrl, inputProps, codec: "h264", crf: 30, muted: true, scale: 0.5, frameRange: [clipFrom, clipFrom + 239], outputLocation: clip, chromiumOptions });
   console.log(clip);
+  await close();
 }

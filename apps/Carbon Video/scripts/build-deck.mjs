@@ -22,6 +22,7 @@ const PALETTES = {
   collage: { BG: "EBE3D3", WHITE: "1B1A17", DIM: "6E6457", PANEL: "F7F3EA", LINE: "D6CBB6", SANS: "Georgia" },
   arcade: { BG: "11112B", WHITE: "F7F7FF", DIM: "9A9AC8", PANEL: "1D1440", LINE: "3A2C6E", SANS: "Consolas" },
   datastory: { BG: "F5F6F8", WHITE: "14161A", DIM: "6B7280", PANEL: "FFFFFF", LINE: "E1E4EA", SANS: "Segoe UI" },
+  demo: { BG: "0C0E13", WHITE: "F4F6FA", DIM: "9AA3B2", PANEL: "161A22", LINE: "2A2E37", SANS: "Segoe UI" },
   tour: { BG: "F3F4F7", WHITE: "0F1115", DIM: "5B6270", PANEL: "FFFFFF", LINE: "E4E6EB", SANS: "Segoe UI" },
   signal: { BG: "05060B", WHITE: "DFE6FF", DIM: "7D86A6", PANEL: "0E1120", LINE: "232A45", SANS: "Segoe UI Light" },
   bauhaus: { BG: "F0E9DB", WHITE: "151515", DIM: "5E574B", PANEL: "FFFFFF", LINE: "D7CDB8", SANS: "Arial" },

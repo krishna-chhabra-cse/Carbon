@@ -67,6 +67,13 @@ export type Layout = {
 const STYLE_CHROME: Record<StyleName, ChromeKind> = { hud: "hud", paper: "editorial", bold: "none", glass: "minimal", terminal: "tmux", kinetic: "none", aurora: "minimal" };
 const valid = <K extends keyof typeof LAYOUTS>(k: K, v: unknown): LayoutPick<K> => ((LAYOUTS[k] as readonly string[]).includes(v as string) ? (v as LayoutPick<K>) : LAYOUTS[k][0]);
 
+export type Walkthrough = {
+  width: number;
+  height: number;
+  base?: string;
+  segments: { label: string; url: string; duration: number; frames: { file: string; t: number }[] }[];
+};
+
 export type Storyboard = {
   accent: string;
   // A classic look (hud.ts) or a directed style (styles/catalog.json).
@@ -75,6 +82,10 @@ export type Storyboard = {
   music?: StyleName;
   // Directed styles: the scene plan copied from the catalog by the backend.
   direction?: Direction;
+  // A recorded walkthrough of the live site (scripts/record-site.mjs), for
+  // styles that play one. `base` + `file` is where each frame is served from
+  // while rendering; `t` is seconds since that page was ready.
+  walkthrough?: Walkthrough;
   // Extra facts the directed styles draw (all from the ingested repo/site).
   beats?: string[];
   features?: string[];
