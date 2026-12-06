@@ -21,7 +21,7 @@ Two free tools come with it, no account needed:
 - **Roast my codebase** (`/roast`): a score out of 10 backed by real measurements (huge files, circular imports, test ratio, leaked secrets), with fixes and a share link.
 - **Go deeper** (`/app`): the architecture, API endpoints and business logic of any public repo in plain English, plus a chat about the code.
 
-Making videos needs a free account. Free accounts get **2 videos per rolling 24 hours** (720p, small watermark). People who want more join the early-access list, for longer videos (up to 2 minutes), more video categories and more soundtracks. There are no paid plans and no prices yet.
+Making videos needs a free account. Every video starts as a free draft: **2 per rolling 24 hours**, 720p with a small watermark. To post one, unlock that same video in 1080p without the watermark: **₹99** for one, **₹249** for 3 or **₹599** for 10 (paid with Razorpay, no subscription). Unlocking turns on once the Razorpay keys are set on the server; until then the site offers the early-access list instead.
 
 
 ## See the styles

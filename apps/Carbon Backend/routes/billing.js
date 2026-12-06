@@ -16,7 +16,7 @@ const express = require('express');
 const axios = require('axios');
 const { db } = require('../lib/db');
 const { requireUser } = require('../lib/auth');
-const { PACKS } = require('../lib/plans');
+const { PACKS, DEFAULT_PACK } = require('../lib/plans');
 
 const router = express.Router();
 
@@ -51,7 +51,7 @@ router.get('/billing/config', (req, res) => {
 
 router.post('/billing/order', requireUser, async (req, res) => {
   if (!configured()) return res.status(503).json({ error: 'Payments are not set up yet.', code: 'PAYMENTS_OFF' });
-  const pack = PACKS[req.body?.pack || 'creator'];
+  const pack = PACKS[req.body?.pack || DEFAULT_PACK];
   if (!pack) return res.status(400).json({ error: 'Unknown pack' });
   try {
     const { data } = await axios.post(

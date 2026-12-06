@@ -41,6 +41,7 @@ export function PrivacyPolicy() {
       <H>Who processes it</H>
       <ul className="list-disc pl-6 space-y-2">
         <li><b style={{ color: 'var(--cx-text)' }}>Supabase</b>: sign-in and account data.</li>
+        <li><b style={{ color: 'var(--cx-text)' }}>Razorpay</b>: processes payments when you buy HD videos. Your card, UPI or bank details go to Razorpay, not to us; we keep the order id, amount and whether it was paid.</li>
         <li><b style={{ color: 'var(--cx-text)' }}>Google Gemini</b>: the public code or website text from your link is sent to it to write the video script, answer the questions and analyze code. Don't paste links to private material.</li>
         <li><b style={{ color: 'var(--cx-text)' }}>GitHub</b>: we read public repository data through its API.</li>
         <li><b style={{ color: 'var(--cx-text)' }}>Resend</b>: sends sign-up confirmation and password-reset emails.</li>
@@ -80,7 +81,10 @@ export function Terms() {
       <p>You need an account to make videos. Keep your sign-in details safe. You're responsible for what happens under your account. You must be at least 16.</p>
 
       <H>Free use and limits</H>
-      <p>Free accounts get a set number of videos per day, currently 2. We may change the limits, add paid plans, or pause features at any time. Videos made on the free plan carry a watermark.</p>
+      <p>Every video starts as a free draft: 720p with a watermark. Free accounts get a set number of drafts per day, currently 2. We may change the limits or pause features at any time.</p>
+
+      <H>Paying for HD</H>
+      <p>You can pay to unlock a draft as a 1080p video without the watermark: {'₹'}99 for one, {'₹'}249 for 3 or {'₹'}599 for 10. Payments are processed by Razorpay; we never see your card or UPI details. A credit is used only when its HD video renders. Unused credits can be refunded within 7 days of purchase; see <a className="underline" href="/pricing">pricing and refunds</a>.</p>
 
       <H>Your content and what you can make</H>
       <ul className="list-disc pl-6 space-y-2">

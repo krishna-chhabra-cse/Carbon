@@ -11,7 +11,7 @@ Everything the site does is in the code. To switch it on at **carbons.codes** yo
 | Roast + Go deeper (Python agent service) | Render / Railway | Free–$7/month |
 | Website | Vercel (already used) | Free |
 
-No payments are taken at launch: the site shows no prices. People who want more than 2 videos a day join the early-access list. (The Razorpay code in `routes/billing.js` stays in the repo, unused; leave its keys empty.)
+Payments: every video is a free draft (2 a day). Owners can unlock a draft as 1080p with no watermark for ₹99, or buy packs of 3 (₹249) or 10 (₹599). This stays off until you set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` on the backend (after Razorpay KYC), with the webhook at `https://<your-backend>/api/billing/webhook`. Without the keys, the unlock card shows the early-access link instead. Test with Razorpay test keys first, then make one real ₹99 purchase yourself and refund it.
 
 ---
 

@@ -5,6 +5,9 @@
 //  "running" is put back in the queue on boot. One job renders at a time
 //  (RENDER_CONCURRENCY to change); paid jobs jump ahead of free ones.
 //  Steps: ingest → storyboard → render video → build deck → done.
+//  A draft (free tier) keeps its full storyboard in work/<id> for
+//  UNLOCK_DAYS, so it can be unlocked: re-rendered as 1080p with no
+//  watermark, the same video, without reading the product again.
 // ============================================================
 
 const fs = require('fs');
@@ -23,6 +26,7 @@ const WORK_DIR = path.join(DATA_DIR, 'work');
 const RETENTION_DAYS = parseInt(process.env.VIDEO_RETENTION_DAYS || '60', 10);
 const CONCURRENCY = parseInt(process.env.RENDER_CONCURRENCY || '1', 10);
 const RENDER_TIMEOUT_MS = parseInt(process.env.RENDER_TIMEOUT_MS || String(15 * 60 * 1000), 10);
+const UNLOCK_DAYS = parseInt(process.env.UNLOCK_DAYS || '7', 10);
 
 const update = db.prepare("UPDATE video_jobs SET status = @status, step = @step, progress = @progress, error = @error, updated_at = datetime('now') WHERE id = @id");
 const saveResult = db.prepare(`
@@ -38,6 +42,10 @@ const oldBriefs = db.prepare(`SELECT id FROM video_briefs WHERE created_at <= da
 const dropBrief = db.prepare('DELETE FROM video_briefs WHERE id = ?');
 const oldVideos = db.prepare("SELECT id, video_file, deck_file FROM video_jobs WHERE status = 'done' AND created_at <= datetime('now', ?)");
 const markExpired = db.prepare("UPDATE video_jobs SET status = 'expired', video_file = NULL, deck_file = NULL, updated_at = datetime('now') WHERE id = ?");
+const getJob = db.prepare('SELECT * FROM video_jobs WHERE id = ?');
+const saveUpgrade = db.prepare("UPDATE video_jobs SET status = 'done', step = 'done', progress = 1, upgrading = 0, error = NULL, video_file = @video_file, updated_at = datetime('now') WHERE id = @id");
+// A failed HD render leaves the draft as it was (the credit is refunded).
+const undoUpgrade = db.prepare("UPDATE video_jobs SET status = 'done', step = 'done', progress = 1, upgrading = 0, tier = 'free', error = @error, updated_at = datetime('now') WHERE id = @id");
 
 const parse = (s) => {
   try {
@@ -68,8 +76,37 @@ const setStep = (id, step, progress) => update.run({ id, status: 'running', step
 
 const toDataUrl = (file) => (file && fs.existsSync(file) ? `data:image/jpeg;base64,${fs.readFileSync(file).toString('base64')}` : null);
 
+const workDir = (id) => path.join(WORK_DIR, path.basename(String(id)));
+const draftFile = (id) => path.join(workDir(id), 'storyboard.json');
+// Can this finished draft still be unlocked as HD?
+const canUnlock = (job) => Boolean(job && job.tier === 'free' && job.status === 'done' && !job.upgrading && fs.existsSync(draftFile(job.id)));
+
+// Re-render a draft's saved storyboard as 1080p with no watermark.
+async function processUpgrade(job) {
+  const sb = JSON.parse(fs.readFileSync(draftFile(job.id), 'utf8'));
+  sb.watermark = false;
+  const hdFile = path.join(workDir(job.id), 'storyboard-hd.json');
+  fs.writeFileSync(hdFile, JSON.stringify(sb));
+  setStep(job.id, 'rendering', 0.05);
+  const videoName = `${job.id}-hd.mp4`;
+  let lastWrite = 0;
+  await runVideoScript('render-video.mjs', [hdFile, path.join(OUT_DIR, videoName), '--height', '1080'], {
+    timeoutMs: RENDER_TIMEOUT_MS,
+    onLine: (msg) => {
+      if (typeof msg.progress === 'number' && Date.now() - lastWrite > 1000) {
+        lastWrite = Date.now();
+        setStep(job.id, 'rendering', 0.05 + 0.9 * msg.progress);
+      }
+    },
+  });
+  saveUpgrade.run({ id: job.id, video_file: videoName });
+  if (job.video_file && job.video_file !== videoName) fs.rmSync(path.join(OUT_DIR, path.basename(job.video_file)), { force: true });
+  fs.rmSync(workDir(job.id), { recursive: true, force: true });
+}
+
 async function processJob(job) {
-  const work = path.join(WORK_DIR, job.id);
+  if (job.upgrading) return processUpgrade(job);
+  const work = workDir(job.id);
   fs.mkdirSync(work, { recursive: true });
   fs.mkdirSync(OUT_DIR, { recursive: true });
   const paid = job.tier === 'paid';
@@ -149,7 +186,8 @@ async function processJob(job) {
     deck_file: deckName,
     used_llm: usedLlm ? 1 : 0,
   });
-  fs.rmSync(work, { recursive: true, force: true });
+  // Drafts keep their storyboard (and recording) so they can be unlocked.
+  if (paid) fs.rmSync(work, { recursive: true, force: true });
 }
 
 let running = 0;
@@ -163,6 +201,12 @@ async function tick() {
     processJob(job)
       .catch((err) => {
         console.error(`[worker] job ${job.id} failed:`, err.message);
+        if (job.upgrading) {
+          undoUpgrade.run({ id: job.id, error: 'The HD version failed to render and your credit was refunded. Try unlocking again.' });
+          refundCredit.run(job.user_id);
+          return;
+        }
+        fs.rmSync(workDir(job.id), { recursive: true, force: true });
         update.run({ id: job.id, status: 'error', step: 'error', progress: 0, error: String(err.message || err).slice(0, 300) });
         // Failed videos don't count: give the credit back (free ones are
         // excluded from the daily count because status = 'error').
@@ -173,6 +217,21 @@ async function tick() {
         setImmediate(tick);
       });
   }
+}
+
+// Drops saved draft storyboards that can no longer be unlocked. Returns how many.
+function sweepDrafts(days = UNLOCK_DAYS) {
+  if (!fs.existsSync(WORK_DIR)) return 0;
+  let n = 0;
+  for (const id of fs.readdirSync(WORK_DIR)) {
+    const job = getJob.get(id);
+    if (job && (job.status === 'queued' || job.status === 'running')) continue;
+    const age = (Date.now() - fs.statSync(workDir(id)).mtimeMs) / 86400000;
+    if (job && job.status === 'done' && job.tier === 'free' && age < days) continue;
+    fs.rmSync(workDir(id), { recursive: true, force: true });
+    n++;
+  }
+  return n;
 }
 
 // Deletes the files of videos older than the retention window. Returns how many.
@@ -195,8 +254,10 @@ function startWorker() {
   setInterval(sweepBriefs, 60 * 60 * 1000).unref();
   sweepVideos();
   setInterval(sweepVideos, 6 * 60 * 60 * 1000).unref();
+  sweepDrafts();
+  setInterval(sweepDrafts, 6 * 60 * 60 * 1000).unref();
   timer = setInterval(tick, 2000);
   tick();
 }
 
-module.exports = { startWorker, processJob, sweepBriefs, sweepVideos, kick: () => setImmediate(tick), OUT_DIR, BRIEF_DIR, BRIEF_TTL_HOURS };
+module.exports = { startWorker, processJob, sweepBriefs, sweepVideos, sweepDrafts, canUnlock, draftFile, kick: () => setImmediate(tick), OUT_DIR, WORK_DIR, BRIEF_DIR, BRIEF_TTL_HOURS, UNLOCK_DAYS };

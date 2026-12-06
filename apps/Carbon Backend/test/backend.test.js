@@ -61,9 +61,9 @@ test(`free quota: ${FREE_PER_DAY} videos per rolling day, failed jobs don't coun
   assert.equal(r.code, 'FREE_LIMIT');
   assert.ok(usage(u).freeResetsAt > Date.now());
   addJob('someone-else', { ago: '-2 days' });
-  // Credits bypass the free limit.
+  // Customers get more drafts a day; credits are kept for HD unlocks.
   u = makeUser('quota-user', 3);
-  assert.equal(pickTier(u, '2.2.2.2').tier, 'paid');
+  assert.equal(pickTier(u, '2.2.2.2').tier, 'free');
 });
 
 test('free quota: older jobs age out of the window', () => {

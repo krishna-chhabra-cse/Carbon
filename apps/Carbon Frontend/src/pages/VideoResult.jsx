@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AlertTriangle, Check, Copy, Download, Loader2, Music, Network, Palette, Plus, Presentation } from 'lucide-react';
 import { SiteShell } from '../components/site/SiteShell';
+import { UnlockHD } from '../components/site/UnlockHD';
 import { api, fileUrl } from '../lib/api';
 import { formatName } from './Create';
 import { findStyle, isDirected, MUSIC_NAMES, styleName, supportsInput, useStyles } from '../lib/styles';
@@ -26,6 +27,8 @@ export default function VideoResult() {
   const { styles } = useStyles();
 
   const [offline, setOffline] = useState(false);
+  // Bumped after an HD unlock so the page starts polling again.
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -53,7 +56,7 @@ export default function VideoResult() {
       alive = false;
       clearTimeout(timer.current);
     };
-  }, [id]);
+  }, [id, reload]);
 
   const share = async () => {
     try {
@@ -134,11 +137,8 @@ export default function VideoResult() {
                   </Link>
                 </div>
                 <Link className="cx-btn cx-btn-ghost w-full" to="/create"><Plus size={16} /> Make another</Link>
-                {job.watermark ? (
-                  <div className="cx-card p-4 text-sm mt-4" style={{ color: 'var(--cx-muted)' }}>
-                    Want longer videos (up to 2 minutes), more video categories and more soundtracks? <Link to="/#early-access" style={{ color: 'var(--cx-ember)' }} className="font-semibold">Join early access →</Link>
-                  </div>
-                ) : null}
+                {job.watermark ? <UnlockHD jobId={job.id} onUnlocked={() => setReload((n) => n + 1)} /> : null}
+                {job.error ? <p className="text-sm" style={{ color: 'var(--cx-amber)' }}>{job.error}</p> : null}
               </div>
             </div>
           </>
@@ -157,14 +157,14 @@ export default function VideoResult() {
           </div>
         ) : (
           <div className="max-w-2xl">
-            <div className="cx-label mb-2">Making your launch video</div>
+            <div className="cx-label mb-2">{job.upgrading ? 'Making the HD version (1080p, no watermark)' : 'Making your launch video'}</div>
             <h1 className="cx-h1 text-4xl md:text-5xl break-all">{job.url.replace(/^https?:\/\/(www\.)?/, '')}</h1>
             <div className="cx-progress mt-8"><div style={{ width: `${Math.max(4, Math.round(job.progress * 100))}%` }} /></div>
             <div className="mt-2 cx-mono text-sm flex justify-between" style={{ color: 'var(--cx-dim)' }}>
               <span>{job.status === 'queued' ? `Position ${job.queuePosition} in queue` : steps[stepIdx]?.label}</span>
               <span>{Math.round(job.progress * 100)}%</span>
             </div>
-            <ol className="mt-8 space-y-3">
+            <ol className="mt-8 space-y-3" hidden={job.upgrading}>
               {steps.slice(1, -1).map((s, i) => {
                 const idx = i + 1;
                 const done = stepIdx > idx;

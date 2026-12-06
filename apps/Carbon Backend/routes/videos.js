@@ -8,6 +8,8 @@
 //  GET  /api/videos            (signed in)  → your videos
 //  GET  /api/videos/:id        (public)     → status, progress, file links
 //  GET  /api/videos/:id/video.mp4 | deck.pptx  (public, for sharing)
+//  GET  /api/videos/:id/unlock (owner)      → can this draft be unlocked, credits, packs
+//  POST /api/videos/:id/unlock (owner)      → spend a credit: re-render the draft in HD
 //  GET  /api/me                (signed in)  → profile, credits, free quota
 //  POST /api/logout            (any)        → forgets the cached session token
 // ============================================================
@@ -18,9 +20,9 @@ const path = require('path');
 const { db } = require('../lib/db');
 const { requireUser, forgetToken } = require('../lib/auth');
 const { parseInput } = require('../lib/inputUrl');
-const { pickTier, usage } = require('../lib/plans');
+const { pickTier, usage, PACKS } = require('../lib/plans');
 const fs = require('fs');
-const { kick, OUT_DIR, BRIEF_DIR, BRIEF_TTL_HOURS } = require('../pipeline/worker');
+const { kick, canUnlock, OUT_DIR, BRIEF_DIR, BRIEF_TTL_HOURS, UNLOCK_DAYS } = require('../pipeline/worker');
 const { MUSIC, FORMATS, LENGTHS, formatsFor } = require('../pipeline/looks');
 const { ALL_STYLES, checkStyle, isDirected, publicCatalog } = require('../pipeline/catalog');
 const { readFacts } = require('../pipeline/ingest');
@@ -59,6 +61,8 @@ const spendCredit = db.prepare('UPDATE users SET credits = credits - 1 WHERE id 
 const getJob = db.prepare('SELECT * FROM video_jobs WHERE id = ?');
 const myJobs = db.prepare('SELECT * FROM video_jobs WHERE user_id = ? ORDER BY created_at DESC LIMIT 50');
 const queuePos = db.prepare("SELECT COUNT(*) AS n FROM video_jobs WHERE status = 'queued' AND created_at < ?");
+const startUpgrade = db.prepare("UPDATE video_jobs SET tier = 'paid', upgrading = 1, status = 'queued', step = 'queued', progress = 0, error = NULL, updated_at = datetime('now') WHERE id = ? AND tier = 'free' AND status = 'done' AND upgrading = 0");
+const paymentsOn = () => Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
 const activeForUser = db.prepare("SELECT COUNT(*) AS n FROM video_jobs WHERE user_id = ? AND status IN ('queued', 'running')");
 
 const publicJob = (j) => ({
@@ -73,7 +77,8 @@ const publicJob = (j) => ({
   title: j.title,
   createdAt: j.created_at,
   queuePosition: j.status === 'queued' ? queuePos.get(j.created_at).n + 1 : 0,
-  videoUrl: j.status === 'done' ? `/api/videos/${j.id}/video.mp4` : null,
+  // The HD file replaces the draft at the same path: the query keeps caches apart.
+  videoUrl: j.status === 'done' ? `/api/videos/${j.id}/video.mp4${j.tier === 'paid' ? '?v=hd' : ''}` : null,
   deckUrl: j.status === 'done' ? `/api/videos/${j.id}/deck.pptx` : null,
   style: j.style,
   music: j.music || null,
@@ -86,8 +91,10 @@ const publicJob = (j) => ({
   briefId: j.brief_id || null,
   format: j.format || null,
   length: j.length || 30,
-  resolution: j.tier === 'paid' ? '1080p' : '720p',
-  watermark: j.tier !== 'paid',
+  resolution: j.tier === 'paid' && !j.upgrading ? '1080p' : '720p',
+  watermark: j.tier !== 'paid' || Boolean(j.upgrading),
+  // Being re-rendered as HD after an unlock.
+  upgrading: Boolean(j.upgrading),
 });
 
 router.get('/me', requireUser, (req, res) => {
@@ -235,6 +242,50 @@ router.post('/videos', requireUser, async (req, res) => {
   }
   kick();
   res.status(201).json({ id, tier: choice.tier });
+});
+
+// The owner's view of a draft: can it be unlocked as HD, and with what.
+const ownJob = (req, res) => {
+  const job = getJob.get(req.params.id);
+  if (!job || job.user_id !== req.user.id) {
+    res.status(404).json({ error: 'Video not found' });
+    return null;
+  }
+  return job;
+};
+
+router.get('/videos/:id/unlock', requireUser, (req, res) => {
+  const job = ownJob(req, res);
+  if (!job) return;
+  res.json({
+    canUnlock: canUnlock(job),
+    credits: req.user.credits,
+    paymentsEnabled: paymentsOn(),
+    packs: Object.values(PACKS),
+    unlockDays: UNLOCK_DAYS,
+  });
+});
+
+router.post('/videos/:id/unlock', requireUser, (req, res) => {
+  const job = ownJob(req, res);
+  if (!job) return;
+  if (!canUnlock(job)) {
+    return res.status(409).json({ error: job.tier === 'paid' ? 'This video is already HD.' : `This draft can no longer be unlocked (drafts can be unlocked for ${UNLOCK_DAYS} days). Make it again and unlock the new one.`, code: 'CANNOT_UNLOCK' });
+  }
+  const unlock = db.transaction(() => {
+    if (spendCredit.run(req.user.id).changes === 0) return 'NO_CREDITS';
+    if (startUpgrade.run(job.id).changes === 0) throw new Error('RACE');
+    return 'OK';
+  });
+  let result;
+  try {
+    result = unlock();
+  } catch {
+    return res.status(409).json({ error: 'This video changed. Refresh and try again.', code: 'RETRY' });
+  }
+  if (result === 'NO_CREDITS') return res.status(402).json({ error: 'You have no HD credits left.', code: 'NO_CREDITS', packs: Object.values(PACKS) });
+  kick();
+  res.json({ ok: true, credits: req.user.credits - 1 });
 });
 
 router.get('/videos', requireUser, (req, res) => {
