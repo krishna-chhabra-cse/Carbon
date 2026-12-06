@@ -5,6 +5,7 @@
 import { bundle } from "@remotion/bundler";
 import { renderMedia, selectComposition } from "@remotion/renderer";
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromiumOptionsFor } from "./gl.mjs";
@@ -28,7 +29,43 @@ export async function getServeUrl() {
   return bundle({ entryPoint: path.join(ROOT, "src/index.ts"), outDir: BUNDLE_DIR, publicDir: path.join(ROOT, "public") });
 }
 
-export async function renderLaunchVideo(storyboard, outPath, { scale = 1, onProgress = () => {}, frameRange } = {}) {
+// A recorded walkthrough (scripts/record-site.mjs) is a folder of JPEG frames
+// on disk. While rendering, serve that folder on 127.0.0.1 so the page can
+// load the frames, and point the storyboard at it. Returns the storyboard to
+// render and a function that stops the server.
+export async function serveWalkthrough(storyboard) {
+  const w = storyboard?.walkthrough;
+  if (!w?.dir) return { storyboard, close: async () => {} };
+  const dir = path.resolve(w.dir);
+  const server = http.createServer((req, res) => {
+    const name = decodeURIComponent(new URL(req.url, "http://x").pathname.slice(1));
+    // Only plain frame names from that one folder.
+    if (!/^[\w.-]+\.jpe?g$/i.test(name) || !fs.existsSync(path.join(dir, name))) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, { "content-type": "image/jpeg", "access-control-allow-origin": "*", "cache-control": "max-age=3600" });
+    fs.createReadStream(path.join(dir, name)).pipe(res);
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { dir: _dir, ...rest } = w;
+  const base = `http://127.0.0.1:${server.address().port}/`;
+  return {
+    storyboard: { ...storyboard, walkthrough: { ...rest, base } },
+    close: () => new Promise((r) => server.close(() => r())),
+  };
+}
+
+export async function renderLaunchVideo(input, outPath, { scale = 1, onProgress = () => {}, frameRange } = {}) {
+  const { storyboard, close } = await serveWalkthrough(input);
+  try {
+    return await render(storyboard, outPath, { scale, onProgress, frameRange });
+  } finally {
+    await close();
+  }
+}
+
+async function render(storyboard, outPath, { scale, onProgress, frameRange }) {
   const serveUrl = await getServeUrl();
   const chromiumOptions = chromiumOptionsFor(storyboard);
   const composition = await selectComposition({ serveUrl, id: "LaunchVideo", inputProps: storyboard, chromiumOptions });

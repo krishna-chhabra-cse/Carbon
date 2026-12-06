@@ -50,6 +50,8 @@ const supportsInput = (id, type) => Boolean(styleInfo(id)?.inputs?.includes(type
 const stylesFor = (type) => ALL_STYLES.filter((id) => supportsInput(id, type));
 // Can this style put `what` ('code' | 'numbers' | 'site') on screen?
 const shows = (id, what) => !what || Boolean(styleInfo(id)?.shows?.includes(what));
+// Does this style play a recorded walkthrough of the website (scripts/record-site.mjs)?
+const records = (id) => Boolean(styleInfo(id)?.records);
 // May Carbon pick this style by itself for these facts? (Data Story is a film
 // about a repo's numbers: without real traction it has nothing to chart.)
 function autoOk(id, facts) {
@@ -138,4 +140,4 @@ const styleGuide = (type) =>
     })
     .join('\n');
 
-module.exports = { CATALOG, CATALOG_FILE, CLASSIC, DIRECTED, ALL_STYLES, FRAMES, styleInfo, isDirected, supportsInput, stylesFor, shows, autoOk, autoStyles, defaultMusic, scenesFor, checkStyle, planDirection, publicCatalog, styleGuide };
+module.exports = { CATALOG, CATALOG_FILE, CLASSIC, DIRECTED, ALL_STYLES, FRAMES, styleInfo, isDirected, supportsInput, stylesFor, shows, records, autoOk, autoStyles, defaultMusic, scenesFor, checkStyle, planDirection, publicCatalog, styleGuide };

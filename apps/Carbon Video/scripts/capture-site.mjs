@@ -19,7 +19,7 @@ export const isPrivateHost = (host) => {
 };
 
 // Reuse the headless Chrome Remotion already downloads for rendering.
-async function browserPath() {
+export async function browserPath() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
   const status = await ensureBrowser();
   if (status.type === "local-puppeteer-browser" || status.type === "user-defined-path") return status.path;

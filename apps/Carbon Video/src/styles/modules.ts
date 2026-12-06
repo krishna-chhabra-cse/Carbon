@@ -5,6 +5,7 @@ import { blueprint } from "./blueprint";
 import { cinema } from "./cinema";
 import { collage } from "./collage";
 import { datastory } from "./datastory";
+import { demo } from "./demo";
 import { poster } from "./poster";
 import { shell } from "./shell";
 import { signal } from "./signal";
@@ -19,6 +20,7 @@ export const STYLE_MODULES: Record<string, StyleModule> = {
   cinema,
   collage,
   datastory,
+  demo,
   poster,
   shell,
   signal,

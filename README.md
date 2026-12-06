@@ -13,7 +13,7 @@
 
 Carbon reads a public GitHub repo or a live website and makes:
 
-1. **A launch video** (30 or 15 seconds, 16:9, MP4). Real numbers and real code from your project, cut on the beat of an original soundtrack. Pick one of 18 styles, or answer four quick questions and let Carbon recommend one.
+1. **A launch video** (30 or 15 seconds, 16:9, MP4). Real numbers and real code from your project, cut on the beat of an original soundtrack. Pick one of 19 styles, or answer four quick questions and let Carbon recommend one.
 2. **An editable pitch deck** (.pptx) built from the same facts: title, why people pick it, architecture, API in one glance, numbers, get started.
 
 Two free tools come with it, no account needed:
@@ -26,7 +26,7 @@ Making videos needs a free account. Free accounts get **2 videos per rolling 24 
 
 ## See the styles
 
-Eight of the 18 styles, rendered by Carbon from sample projects:
+Eight of the 19 styles, rendered by Carbon from sample projects:
 
 | | | | |
 |:-:|:-:|:-:|:-:|
@@ -45,7 +45,7 @@ link ──► read ──► 4 questions ──► storyboard ──► render 
 1. **Read.** Repo metadata, languages, README snippets and install commands come from the GitHub API. For websites, a headless browser captures screenshots, headings and brand colors. The facts are read once and reused.
 2. **Brief.** Gemini writes four multiple-choice questions for *your* product (who watches, how it should feel, what to show off, where you'll post it). A second call turns your answers into a recommended style and soundtrack, with a reason. Every step has a no-AI fallback.
 3. **Storyboard.** Gemini writes the copy against a strict schema. Numbers, code and commands are chosen **by index** from the facts that were read, so a video never shows an invented stat or snippet. Without an API key, a storyboard is built straight from the facts.
-4. **Render.** Hand-built [Remotion](https://www.remotion.dev) scenes, cut on the soundtrack's beat grid. There are eleven *directed* styles that each tell their own story (Blueprint, Swiss Poster, Editorial Collage, Pixel Arcade, Data Story, Product Tour, Signal, Bauhaus Geometry, Whiteboard Explainer, Shell Session, Cinematic 3D) and seven classic looks (HUD, Paper, Bold, Glass, Terminal, Kinetic, Aurora) with five video types. The soundtracks are synthesized in code, no samples. See [docs/VIDEO_STYLES.md](docs/VIDEO_STYLES.md).
+4. **Render.** Hand-built [Remotion](https://www.remotion.dev) scenes, cut on the soundtrack's beat grid. There are twelve *directed* styles that each tell their own story (Blueprint, Swiss Poster, Editorial Collage, Pixel Arcade, Data Story, Product Tour, Signal, Bauhaus Geometry, Whiteboard Explainer, Shell Session, Cinematic 3D, Live Demo) and seven classic looks (HUD, Paper, Bold, Glass, Terminal, Kinetic, Aurora) with five video types. Live Demo, for websites, records a short real walkthrough of your live site (scrolling, cursor and up to two of its own pages) and plays it in a browser frame. The soundtracks are synthesized in code, no samples. See [docs/VIDEO_STYLES.md](docs/VIDEO_STYLES.md).
 5. **Deck.** Native PowerPoint shapes, so every slide is editable.
 
 ## Engineering highlights
@@ -54,7 +54,7 @@ link ──► read ──► 4 questions ──► storyboard ──► render 
 - **Real accounts, safely.** Sign-in is Supabase (email + password with confirmation, Google, GitHub). The backend verifies each token with Supabase on every request and **fails closed**: if Supabase is missing or down, nobody gets in. The local dev bypass only works from the developer's own machine and is ignored in production.
 - **A daily limit that can't be skipped.** 2 videos per rolling 24 hours, counted on the server (not in the browser), with a per-network cap against fake accounts. Failed renders don't count.
 - **A render pipeline, not a script.** A job queue with a worker, progress reporting, restart recovery (interrupted jobs go back in the queue) and a timeout. Videos are drawn by Remotion in headless Chrome and cut to a beat grid.
-- **18 video styles from one catalog.** A single `catalog.json` drives the renderer, the backend checks and the website gallery. A test fails if a style is missing its renderer, deck palette or preview.
+- **19 video styles from one catalog.** A single `catalog.json` drives the renderer, the backend checks and the website gallery. A test fails if a style is missing its renderer, deck palette or preview.
 - **Safe link handling.** Website links are resolved first and refused if they point at private or local addresses, so the server can't be tricked into fetching internal pages.
 - **Tested and checked on every push.** About 320 automated tests (backend, website, agent service), a linter, a type check, a production build, and a security scan of the repo itself that must grade A+. GitHub secret scanning is switched on.
 - **Fast first load.** The heavy diagram code for Go deeper loads only when that page opens, which cut the home page's JavaScript from about 570 KB to about 100 KB (gzipped).

@@ -12,6 +12,7 @@ const path = require('path');
 const { db, DATA_DIR } = require('../lib/db');
 const { readFacts, runVideoScript } = require('./ingest');
 const { buildStoryboard } = require('./storyboard');
+const { addWalkthrough, slimWalkthrough, wants: wantsWalkthrough } = require('./walkthrough');
 
 const OUT_DIR = path.join(DATA_DIR, 'outputs');
 const BRIEF_DIR = path.join(DATA_DIR, 'briefs');
@@ -87,7 +88,7 @@ async function processJob(job) {
   // 2 · write the storyboard
   setStep(job.id, 'storyboard', 0.15);
   // On "auto" the look recommended after the questions is used as is.
-  const { storyboard, deck, look, usedLlm } = await buildStoryboard(facts, {
+  const { storyboard: written, deck, look, usedLlm } = await buildStoryboard(facts, {
     watermark: !paid,
     style: job.style || 'auto',
     music: job.music || undefined,
@@ -100,6 +101,12 @@ async function processJob(job) {
     explicitFormat: Boolean(job.format && job.format !== 'auto'),
     length: job.length || 30,
   });
+  // 2b · record the site, for styles that play a live walkthrough
+  let storyboard = written;
+  if (wantsWalkthrough(look.style, facts)) {
+    setStep(job.id, 'recording', 0.17);
+    storyboard = await addWalkthrough(written, look.style, facts, work);
+  }
   const sbFile = path.join(work, 'storyboard.json');
   const deckJson = path.join(work, 'deck.json');
   fs.writeFileSync(sbFile, JSON.stringify(storyboard));
@@ -125,7 +132,7 @@ async function processJob(job) {
   await runVideoScript('build-deck.mjs', [deckJson, path.join(OUT_DIR, deckName)], { timeoutMs: 60000 });
 
   // Keep the storyboard small in the DB (screenshots are data URLs).
-  const slim = JSON.parse(JSON.stringify(storyboard));
+  const slim = JSON.parse(JSON.stringify(slimWalkthrough(storyboard)));
   for (const k of ['slot2', 'slot3']) if (slim[k]?.image) slim[k].image = '[screenshot]';
   saveResult.run({
     id: job.id,
