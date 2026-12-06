@@ -14,8 +14,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { chromium } from "playwright-core";
-import { browserPath, isPrivateHost } from "./capture-site.mjs";
+// The browser libraries load only when recording, so pickLinks can be
+// imported (and tested) without them installed.
 
 const W = 1440;
 const H = 900;
@@ -115,6 +115,8 @@ async function pointAt(page, href) {
 
 export async function recordSite(url, outDir, { deadline = Date.now() + TOTAL_MS } = {}) {
   fs.mkdirSync(outDir, { recursive: true });
+  const { chromium } = await import("playwright-core");
+  const { browserPath, isPrivateHost } = await import("./capture-site.mjs");
   const browser = await chromium.launch({ executablePath: await browserPath(), headless: true });
   const segments = [];
   try {
