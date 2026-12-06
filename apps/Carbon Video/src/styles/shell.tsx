@@ -34,7 +34,7 @@ const session = (sb: SceneProps["sb"]): Block[] => {
   const code = sb.slot3.kind === "code" ? sb.slot3 : null;
   const headings = (sb.meta?.headings ?? []).slice(0, 4);
   return [
-    { scene: "shell.clone", cmd: `git clone https://github.com/${repo}`, out: [{ kind: "out", text: `Cloning into '${name}'...` }] },
+    { scene: "shell.clone", cmd: `git clone https://github.com/${repo}`, out: [{ kind: "out", text: `Cloning into '${name}'...` }, { kind: "comment", text: `# ${sb.title.caption}` }] },
     {
       scene: "shell.readme",
       cmd: "head README.md",

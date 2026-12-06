@@ -100,7 +100,7 @@ render-video.mjs ─► LaunchVideo: direction ? DirectedVideo : classic film
 
 ### Adding a style
 
-1. Add an entry to `catalog.json` (`engine: "directed"`, `inputs`, `lengths`, `music`, `transition`, `director`, `scenes` for `"30"` and `"15"`; frames must sum to 900 / 460 and cut on multiples of 20).
+1. Add an entry to `catalog.json` (`engine: "directed"`, `inputs`, `shows` (what its scenes can put on screen: any of `"code"`, `"numbers"`, `"site"`; a creator who asks to show one of these is only given styles that can), optionally `auto.minStars` (Carbon won't pick it by itself below that), `lengths`, `music`, `transition`, `director`, `scenes` for `"30"` and `"15"`; frames must sum to 900 / 460 and cut on multiples of 20).
 2. Write `src/styles/<id>.tsx` exporting a `StyleModule` whose `scenes` keys match the catalog scene ids; register it in `modules.ts`.
 3. Add a deck palette in `scripts/build-deck.mjs`.
 4. Pick `preview.sample/posterFrame/clipFrom` and run `node scripts/style-gallery.mjs <id>`.

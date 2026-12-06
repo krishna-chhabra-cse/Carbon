@@ -8,7 +8,7 @@
 //  ALL_STYLES is everything a video can use.
 // ============================================================
 
-const { CLASSIC, ALL_STYLES, stylesFor } = require('./catalog');
+const { CLASSIC, ALL_STYLES, shows, autoStyles } = require('./catalog');
 
 const STYLES = [...CLASSIC];
 const MUSIC = [...STYLES];
@@ -37,6 +37,32 @@ const PLATFORM_WEIGHTS = {
 };
 const DEV_AUDIENCE = /\b(dev|developer|engineer|programmer|hacker|backend|frontend|devops|sre|coder|maintainer|open[- ]source)/i;
 
+// What the creator asked the video to show off, when a style has to be able
+// to draw it: 'code', 'numbers' or 'site'. null when their focus answer is
+// about something every style can show (a feature, the install line), or when
+// the product has no such thing to show.
+const FOCUS_NEEDS = [
+  ['numbers', /\b(stars?|forks?|numbers?|stats?|traction|popular(?:ity)?|downloads?|contributors?)\b/i],
+  ['code', /\b(code|snippets?|quickstart|examples?|syntax|api|sdk)\b/i],
+  ['site', /\b(homepage|website|design|interface|ui|screens?|screenshots?|dashboard|landing page)\b/i],
+];
+function focusNeed(f, brief) {
+  const focus = String(brief?.focus || '');
+  if (!focus || !f) return null;
+  const have = {
+    numbers: f.type === 'repo' && (f.numbers || []).some((n) => n.key === 'stars' && n.value > 0),
+    code: f.type === 'repo' && (f.snippets || []).length > 0,
+    site: f.type === 'site',
+  };
+  for (const [need, re] of FOCUS_NEEDS) if (re.test(focus) && have[need]) return need;
+  return null;
+}
+const FOCUS_REASON = {
+  code: 'You asked to show the code, so this look puts it on screen.',
+  numbers: 'You asked to show the numbers, so this look leads with them.',
+  site: 'You asked to show the site, so this look puts it on screen.',
+};
+
 const hashOf = (s) => {
   let h = 0;
   for (const ch of String(s)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -51,7 +77,7 @@ function pickStyle(requested, f) {
   const h = hashOf(f.url || f.name);
   const bg = String(f.brand?.bg || '').match(/rgba?\(\s*(\d+)[, ]+(\d+)[, ]+(\d+)/);
   if (f.type === 'site' && bg && bg.slice(1, 4).map(Number).reduce((a, b) => a + b, 0) > 600) return h % 2 ? 'aurora' : 'paper';
-  const pool = stylesFor(f.type || 'repo');
+  const pool = autoStyles(f);
   return pool[h % pool.length];
 }
 
@@ -59,19 +85,23 @@ function pickStyle(requested, f) {
 // say nothing about the look (then the caller falls back to pickStyle).
 function lookFromBrief(f, brief) {
   if (!brief) return null;
-  const pool = stylesFor(f.type || 'repo');
+  // Only styles that can show what the creator asked to show off.
+  const need = focusNeed(f, brief);
+  const pool = autoStyles(f).filter((s) => shows(s, need));
+  if (!pool.length) return null;
   const score = Object.fromEntries(pool.map((s) => [s, 0]));
   const bump = (w, k = 1) => Object.entries(w || {}).forEach(([s, v]) => s in score && (score[s] += v * k));
   for (const m of brief.moods || []) bump(MOOD_WEIGHTS[m]);
   bump(PLATFORM_WEIGHTS[brief.platform], 1);
   if (DEV_AUDIENCE.test(brief.audience || '')) bump({ terminal: 1, hud: 1, blueprint: 1 });
   const best = Math.max(...Object.values(score));
-  if (best <= 0) return null;
+  if (best <= 0 && !need) return null;
   // Ties go to a stable, URL-dependent order so similar briefs still vary.
   const tied = pool.filter((s) => score[s] === best);
   const style = tied[hashOf(f.url || f.name) % tied.length];
   const moods = (brief.moods || []).join(' and ');
-  return { style, music: null, source: 'brief', reason: moods ? `Matches the ${moods} feel you asked for.` : 'Fits where you plan to post it.' };
+  const reason = best <= 0 ? FOCUS_REASON[need] : moods ? `Matches the ${moods} feel you asked for.` : 'Fits where you plan to post it.';
+  return { style, music: null, source: 'brief', reason };
 }
 
 // ── Layouts: which composition each scene uses ───────────────────────────
@@ -165,4 +195,4 @@ function formatFromBrief(type, brief) {
   return 'launch';
 }
 
-module.exports = { STYLES, ALL_STYLES, MUSIC, MOODS, PLATFORMS, LAYOUTS, FORMATS, LENGTHS, formatsFor, validFormat, formatFromBrief, pickStyle, lookFromBrief, pickLayout, hashOf };
+module.exports = { STYLES, ALL_STYLES, MUSIC, MOODS, PLATFORMS, LAYOUTS, FORMATS, LENGTHS, formatsFor, validFormat, formatFromBrief, pickStyle, lookFromBrief, focusNeed, FOCUS_REASON, pickLayout, hashOf };

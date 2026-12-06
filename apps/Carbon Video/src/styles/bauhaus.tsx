@@ -75,7 +75,8 @@ const Compose: React.FC<SceneProps> = ({ sb, accent }) => {
       ))}
       <div style={{ position: "absolute", left: 120, top: 400, fontFamily: grotesk, fontWeight: 700, fontSize: fit(name, 230, 860, 0.58), lineHeight: 0.9, letterSpacing: "-0.05em", color: BLACK, opacity: nameIn, translate: `${(1 - nameIn) * -60}px 0px` }}>{name}</div>
       <div style={{ position: "absolute", left: 124, top: 620, width: 700 * nameIn, height: 10, background: BLACK }} />
-      <div style={{ position: "absolute", left: 124, top: 660, fontFamily: grotesk, fontWeight: 500, fontSize: 34, color: BLACK, opacity: interpolate(frame, [60, 80], [0, 1], clamp) }}>{sb.title.tag.toLowerCase()} · {sb.meta?.domain || sb.outro.url}</div>
+      <div style={{ position: "absolute", left: 124, top: 650, width: 820, fontFamily: grotesk, fontWeight: 600, fontSize: 40, lineHeight: 1.2, color: BLACK, opacity: interpolate(frame, [54, 72], [0, 1], clamp) }}>{sb.title.caption}</div>
+      <div style={{ position: "absolute", left: 124, top: 780, fontFamily: grotesk, fontWeight: 500, fontSize: 30, color: BLACK, opacity: interpolate(frame, [66, 84], [0, 0.7], clamp) }}>{sb.title.tag.toLowerCase()} · {sb.meta?.domain || sb.outro.url}</div>
     </AbsoluteFill>
   );
 };
