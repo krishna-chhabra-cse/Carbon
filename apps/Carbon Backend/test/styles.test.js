@@ -9,6 +9,7 @@ process.env.AUTH_DEV_BYPASS = 'false';
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-styles-'));
 // Empty (not deleted) so server.js's dotenv can't load a real key: no network in tests.
 process.env.GEMINI_API_KEY = '';
+process.env.ANTHROPIC_API_KEY = ''; // keep keys from .env out of the tests
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -18,7 +18,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { generateJson } = require('../lib/gemini');
+const { generateJson } = require('../lib/llm');
 const { STYLES, ALL_STYLES, MUSIC, LENGTHS, pickStyle, lookFromBrief, focusNeed, pickLayout, validFormat, hashOf } = require('./looks');
 const { styleInfo, isDirected, supportsInput, defaultMusic, planDirection, styleGuide, shows, autoOk } = require('./catalog');
 
@@ -244,12 +244,14 @@ function directorRequest(facts, brief, chosen) {
     .filter(Boolean)
     .join('\n\n');
   // Runs inside a queued job, so it gets longer than the brief calls, but it
-  // is still capped: past 90 s the storyboard is built straight from the facts.
-  return { system: systemPrompt(facts.type), user, schema: schemaFor(Boolean(s)), tag: 'storyboard', timeout: 40000, deadline: 90000, retries: [0, 4000] };
+  // is still capped: past 150 s the storyboard is built straight from the facts.
+  // lib/llm.js keeps a share of that for the backup provider.
+  return { system: systemPrompt(facts.type), user, schema: schemaFor(Boolean(s)), tag: 'storyboard', timeout: 90000, deadline: 150000, retries: [0, 4000] };
 }
 
-async function callGemini(facts, brief, chosen, { llm = generateJson } = {}) {
-  const res = await llm(directorRequest(facts, brief, chosen));
+// quality: 'customer' (has credits or has paid) gets the stronger model; see lib/claude.js.
+async function callDirector(facts, brief, chosen, { llm = generateJson, quality = 'free' } = {}) {
+  const res = await llm({ ...directorRequest(facts, brief, chosen), quality });
   return res ? { copy: res.data, model: res.model } : null;
 }
 
@@ -452,12 +454,12 @@ function assemble(f, copy, { watermark, style: requestedStyle = 'auto', music: r
   return { storyboard, deck, look };
 }
 
-async function buildStoryboard(facts, { watermark, style, music, preset, brief, seed, format, length, explicitFormat = false, llm }) {
+async function buildStoryboard(facts, { watermark, style, music, preset, brief, seed, format, length, explicitFormat = false, llm, quality = 'free' }) {
   // The style is known before the copy when the creator picked it, or when
   // the stylist recommended one after the questions; then the director writes for it.
   const presetOk = preset && ALL_STYLES.includes(preset.style) && supportsInput(preset.style, facts.type) && !(explicitFormat && isDirected(preset.style));
   const chosen = style && style !== 'auto' ? style : presetOk ? preset.style : null;
-  const res = await callGemini(facts, brief, chosen, llm ? { llm } : undefined).catch(() => null);
+  const res = await callDirector(facts, brief, chosen, llm ? { llm, quality } : { quality }).catch(() => null);
   const { storyboard, deck, look } = assemble(facts, res?.copy, { watermark, style, music, preset, brief, seed, format, length, explicitFormat });
   return { storyboard, deck, look, usedLlm: Boolean(res), model: res?.model || null, promptVersion: PROMPT_VERSION };
 }

@@ -7,7 +7,8 @@ const path = require('path');
 process.env.NODE_ENV = 'test';
 process.env.AUTH_DEV_BYPASS = 'true';
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'carbon-unlock-'));
-delete process.env.GEMINI_API_KEY;
+process.env.GEMINI_API_KEY = '';
+process.env.ANTHROPIC_API_KEY = ''; // keep keys from .env out of the tests
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -67,4 +67,4 @@ function pickTier(user, ip) {
   return { tier: 'free' };
 }
 
-module.exports = { PACKS, DEFAULT_PACK, FREE_PER_DAY, PAID_DRAFTS_PER_DAY, usage, pickTier };
+module.exports = { PACKS, DEFAULT_PACK, FREE_PER_DAY, PAID_DRAFTS_PER_DAY, usage, pickTier, isCustomer };

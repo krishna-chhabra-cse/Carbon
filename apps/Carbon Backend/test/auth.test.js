@@ -3,7 +3,8 @@ process.env.NODE_ENV = 'test';
 process.env.AUTH_DEV_BYPASS = 'false';
 process.env.SUPABASE_URL = 'https://test-project.supabase.co/';
 process.env.SUPABASE_ANON_KEY = 'anon-test-key';
-delete process.env.GEMINI_API_KEY;
+process.env.GEMINI_API_KEY = '';
+process.env.ANTHROPIC_API_KEY = ''; // keep keys from .env out of the tests
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

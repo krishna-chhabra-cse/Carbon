@@ -37,14 +37,14 @@ Eight of the 19 styles, rendered by Carbon from sample projects:
 
 ```
 link ──► read ──► 4 questions ──► storyboard ──► render ──► MP4 + .pptx
-         GitHub API   (Gemini)      (Gemini,       (Remotion,
+         GitHub API   (Claude)      (Claude,       (Remotion,
          or site                     checked)       headless Chrome)
          capture
 ```
 
 1. **Read.** Repo metadata, languages, README snippets and install commands come from the GitHub API. For websites, a headless browser captures screenshots, headings and brand colors. The facts are read once and reused.
-2. **Brief.** Gemini writes four multiple-choice questions for *your* product (who watches, how it should feel, what to show off, where you'll post it). A second call turns your answers into a recommended style and soundtrack, with a reason. Every step has a no-AI fallback.
-3. **Storyboard.** Gemini writes the copy against a strict schema. Numbers, code and commands are chosen **by index** from the facts that were read, so a video never shows an invented stat or snippet. Without an API key, a storyboard is built straight from the facts.
+2. **Brief.** Claude (Haiku) writes four multiple-choice questions for *your* product (who watches, how it should feel, what to show off, where you'll post it). A second call turns your answers into a recommended style and soundtrack, with a reason. Every step has a no-AI fallback.
+3. **Storyboard.** Claude writes the copy against a strict schema: Haiku for free drafts, Sonnet for drafts made while you hold unused HD credits (up to 5 a day). An HD unlock re-renders the draft, so the paid video is the one you saw. Gemini is the backup if Claude isn't set up or fails. Numbers, code and commands are chosen **by index** from the facts that were read, so a video never shows an invented stat or snippet. Without an API key, a storyboard is built straight from the facts.
 4. **Render.** Hand-built [Remotion](https://www.remotion.dev) scenes, cut on the soundtrack's beat grid. There are twelve *directed* styles that each tell their own story (Blueprint, Swiss Poster, Editorial Collage, Pixel Arcade, Data Story, Product Tour, Signal, Bauhaus Geometry, Whiteboard Explainer, Shell Session, Cinematic 3D, Live Demo) and seven classic looks (HUD, Paper, Bold, Glass, Terminal, Kinetic, Aurora) with five video types. Live Demo, for websites, records a short real walkthrough of your live site (scrolling, cursor and up to two of its own pages) and plays it in a browser frame. The soundtracks are synthesized in code, no samples. See [docs/VIDEO_STYLES.md](docs/VIDEO_STYLES.md).
 5. **Deck.** Native PowerPoint shapes, so every slide is editable.
 
@@ -75,7 +75,7 @@ Side projects, not part of the launch product: `apps/chrome-extension`, `apps/vs
 
 ## Run it on your computer
 
-You need Node 22+, Python 3.12+, and a [Gemini API key](https://aistudio.google.com/apikey) (the app still works without one, using built-in fallbacks).
+You need Node 22+, Python 3.12+, a [Claude API key](https://platform.claude.com) for the video writing and a [Gemini API key](https://aistudio.google.com/apikey) for Roast and Go deeper (the app still works without them, using built-in fallbacks).
 
 ```bash
 npm install
@@ -118,7 +118,8 @@ Main settings (full list in `.env.example`):
 |---|---|---|
 | `VITE_API_URL`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Website (Vercel) | Where the backend is, and the sign-in project |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Backend | Checking sign-in tokens. Without them nobody can sign in. |
-| `GEMINI_API_KEY`, `GITHUB_TOKEN` | Backend, agent service | The AI, and a higher GitHub rate limit |
+| `ANTHROPIC_API_KEY` | Backend | Claude writes the questions and the video script |
+| `GEMINI_API_KEY`, `GITHUB_TOKEN` | Backend, agent service | Roast and Go deeper (and a backup for the video script), and a higher GitHub rate limit |
 | `PYTHON_SERVICE_URL`, `CARBON_API_KEY` | Backend (and `CARBON_API_KEY` on the agent service) | Connecting the backend to the agent service |
 | `NODE_ENV=production`, `CORS_ORIGIN`, `DATA_DIR` | Backend | Locks down CORS and the dev sign-in; where the database and videos live |
 

@@ -1,7 +1,8 @@
 // Backend tests: node --test (run with `npm test`). Uses an in-memory DB.
 process.env.NODE_ENV = 'test';
 process.env.AUTH_DEV_BYPASS = 'false';
-delete process.env.GEMINI_API_KEY;
+process.env.GEMINI_API_KEY = '';
+process.env.ANTHROPIC_API_KEY = ''; // keep keys from .env out of the tests
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

@@ -82,7 +82,7 @@ const publicJob = (j) => ({
   deckUrl: j.status === 'done' ? `/api/videos/${j.id}/deck.pptx` : null,
   style: j.style,
   music: j.music || null,
-  // How the look was chosen: 'user' (picked), 'llm' (Gemini picked it on Auto),
+  // How the look was chosen: 'user' (picked), 'llm' (the AI director picked it on Auto),
   // 'brief' (scored from the creator's answers) or 'auto' (URL-hash fallback).
   styleSource: j.style_source || null,
   styleReason: j.style_reason || null,

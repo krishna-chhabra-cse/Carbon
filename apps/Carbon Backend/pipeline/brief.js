@@ -16,7 +16,7 @@
 
 const fs = require('fs');
 const path = require('path');
-const { generateJson } = require('../lib/gemini');
+const { generateJson } = require('../lib/llm');
 const { ALL_STYLES, MUSIC, MOODS, PLATFORMS, FORMATS, pickStyle, lookFromBrief, formatsFor, formatFromBrief, focusNeed, FOCUS_REASON } = require('./looks');
 const { supportsInput, defaultMusic, styleGuide, shows, autoOk } = require('./catalog');
 const { factsForPrompt, formatStat, clip } = require('./storyboard');

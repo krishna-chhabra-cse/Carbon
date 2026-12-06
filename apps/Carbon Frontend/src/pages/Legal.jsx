@@ -42,7 +42,8 @@ export function PrivacyPolicy() {
       <ul className="list-disc pl-6 space-y-2">
         <li><b style={{ color: 'var(--cx-text)' }}>Supabase</b>: sign-in and account data.</li>
         <li><b style={{ color: 'var(--cx-text)' }}>Razorpay</b>: processes payments when you buy HD videos. Your card, UPI or bank details go to Razorpay, not to us; we keep the order id, amount and whether it was paid.</li>
-        <li><b style={{ color: 'var(--cx-text)' }}>Google Gemini</b>: the public code or website text from your link is sent to it to write the video script, answer the questions and analyze code. Don't paste links to private material.</li>
+        <li><b style={{ color: 'var(--cx-text)' }}>Anthropic (Claude)</b>: the public code or website text from your link, and your answers to the four questions, are sent to it to write the questions and the video script. Don't paste links to private material.</li>
+        <li><b style={{ color: 'var(--cx-text)' }}>Google Gemini</b>: the public code from your link is sent to it to analyze code (Roast, Go deeper). As a backup when Claude is unavailable, the public text from your link and your answers to the four questions are also sent to it to write the questions, the recommended look and the video script.</li>
         <li><b style={{ color: 'var(--cx-text)' }}>GitHub</b>: we read public repository data through its API.</li>
         <li><b style={{ color: 'var(--cx-text)' }}>Resend</b>: sends sign-up confirmation and password-reset emails.</li>
         <li><b style={{ color: 'var(--cx-text)' }}>Vercel</b> (website hosting and analytics) and <b style={{ color: 'var(--cx-text)' }}>Railway</b> (video rendering and storage).</li>

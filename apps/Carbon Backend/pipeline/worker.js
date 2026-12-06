@@ -43,6 +43,18 @@ const dropBrief = db.prepare('DELETE FROM video_briefs WHERE id = ?');
 const oldVideos = db.prepare("SELECT id, video_file, deck_file FROM video_jobs WHERE status = 'done' AND created_at <= datetime('now', ?)");
 const markExpired = db.prepare("UPDATE video_jobs SET status = 'expired', video_file = NULL, deck_file = NULL, updated_at = datetime('now') WHERE id = ?");
 const getJob = db.prepare('SELECT * FROM video_jobs WHERE id = ?');
+const getUser = db.prepare('SELECT * FROM users WHERE id = ?');
+const SONNET_DRAFTS_PER_DAY = parseInt(process.env.SONNET_DRAFTS_PER_DAY || '5', 10);
+const customerDraftsToday = db.prepare("SELECT COUNT(*) AS n FROM video_jobs WHERE user_id = ? AND quality = 'customer' AND status != 'error' AND created_at > datetime('now', '-1 day')");
+const setQuality = db.prepare('UPDATE video_jobs SET quality = ? WHERE id = ?');
+// The stronger model (lib/claude.js) writes the drafts of people holding
+// unused credits, up to SONNET_DRAFTS_PER_DAY a day; everyone else gets the
+// cheaper one. The draft's storyboard is what an HD unlock re-renders.
+const qualityFor = (userId) => {
+  const user = getUser.get(userId);
+  if (!user || !(user.credits > 0)) return 'free';
+  return customerDraftsToday.get(userId).n < SONNET_DRAFTS_PER_DAY ? 'customer' : 'free';
+};
 const saveUpgrade = db.prepare("UPDATE video_jobs SET status = 'done', step = 'done', progress = 1, upgrading = 0, error = NULL, video_file = @video_file, updated_at = datetime('now') WHERE id = @id");
 // A failed HD render leaves the draft as it was (the credit is refunded).
 const undoUpgrade = db.prepare("UPDATE video_jobs SET status = 'done', step = 'done', progress = 1, upgrading = 0, tier = 'free', error = @error, updated_at = datetime('now') WHERE id = @id");
@@ -124,6 +136,8 @@ async function processJob(job) {
 
   // 2 · write the storyboard
   setStep(job.id, 'storyboard', 0.15);
+  const quality = qualityFor(job.user_id);
+  setQuality.run(quality, job.id);
   // On "auto" the look recommended after the questions is used as is.
   const { storyboard: written, deck, look, usedLlm } = await buildStoryboard(facts, {
     watermark: !paid,
@@ -137,6 +151,7 @@ async function processJob(job) {
     // A video type the creator picked is only drawn by the classic film, so Auto stays classic.
     explicitFormat: Boolean(job.format && job.format !== 'auto'),
     length: job.length || 30,
+    quality,
   });
   // 2b · record the site, for styles that play a live walkthrough
   let storyboard = written;
@@ -260,4 +275,4 @@ function startWorker() {
   tick();
 }
 
-module.exports = { startWorker, processJob, sweepBriefs, sweepVideos, sweepDrafts, canUnlock, draftFile, kick: () => setImmediate(tick), OUT_DIR, WORK_DIR, BRIEF_DIR, BRIEF_TTL_HOURS, UNLOCK_DAYS };
+module.exports = { startWorker, processJob, qualityFor, sweepBriefs, sweepVideos, sweepDrafts, canUnlock, draftFile, kick: () => setImmediate(tick), OUT_DIR, WORK_DIR, BRIEF_DIR, BRIEF_TTL_HOURS, UNLOCK_DAYS };

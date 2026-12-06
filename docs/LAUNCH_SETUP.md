@@ -71,6 +71,7 @@ Rendering needs headless Chrome and about 2 GB RAM, so Render's free tier won't 
    CORS_ORIGIN=https://carbons.codes,https://www.carbons.codes
    SUPABASE_URL=https://<ref>.supabase.co
    SUPABASE_ANON_KEY=<anon public key>
+   ANTHROPIC_API_KEY=<platform.claude.com, with a monthly spend limit set>
    GEMINI_API_KEY=<new, rotated key with billing or quota>
    GITHUB_TOKEN=<github.com/settings/tokens, no scopes needed>
    PYTHON_SERVICE_URL=https://<your agent service>
@@ -121,7 +122,7 @@ This is what carbons.codes runs on. It is the cheapest way if you have AWS credi
 - **Logs.** The `--log-opt` flags in step 5 stop container logs from growing forever.
 - **Uptime alerts.** Add free monitors (for example [UptimeRobot](https://uptimerobot.com)) for `https://api.carbons.codes/health` and `https://carbons.codes`, with email alerts.
 - **How many videos at once.** One video renders at a time (`RENDER_CONCURRENCY=1`), taking about 1 to 3 minutes. If many people sign up at once they queue (the page shows their position). To serve more at once, use a bigger instance and raise `RENDER_CONCURRENCY`.
-- **AI quota.** If the Gemini key runs out of quota, videos still work with built-in fallbacks, but the writing is plainer. Use a key with billing or enough quota before a launch.
+- **AI keys.** Set `ANTHROPIC_API_KEY` on the backend for the video writing (Haiku for free drafts and the questions, Sonnet for drafts by people holding unused credits, at most `SONNET_DRAFTS_PER_DAY` (5) a day each; about ₹0.30 and ₹6–8 a video), then run `npm run llm-check` in `apps/Carbon Backend` once to confirm both models answer. Set a monthly spend limit in the Claude Console. `GEMINI_API_KEY` is still used by Roast and Go deeper, and as a backup for storyboards. If no AI key works, videos still render with built-in fallbacks, but the writing is plainer.
 
 ## 4. Agent service (Roast + Go deeper)
 

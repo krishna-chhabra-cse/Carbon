@@ -1,6 +1,8 @@
 // Live Demo: recording a walkthrough of the creator's site, attaching it to the
 // storyboard, and the link picker the recorder uses. node --test.
 process.env.NODE_ENV = 'test';
+process.env.GEMINI_API_KEY = '';
+process.env.ANTHROPIC_API_KEY = ''; // keep keys from .env out of the tests
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
