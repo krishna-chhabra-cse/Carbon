@@ -83,6 +83,10 @@ function openDb(file = process.env.NODE_ENV === 'test' ? ':memory:' : path.join(
   if (!cols.includes('style')) db.exec("ALTER TABLE video_jobs ADD COLUMN style TEXT NOT NULL DEFAULT 'hud'");
   if (!cols.includes('length')) db.exec('ALTER TABLE video_jobs ADD COLUMN length INTEGER NOT NULL DEFAULT 30');
   for (const c of ['music', 'style_source', 'style_reason', 'brief_id', 'format']) if (!cols.includes(c)) db.exec(`ALTER TABLE video_jobs ADD COLUMN ${c} TEXT`);
+  // 1 while a draft is being re-rendered in HD (POST /api/videos/:id/unlock).
+  if (!cols.includes('upgrading')) db.exec('ALTER TABLE video_jobs ADD COLUMN upgrading INTEGER NOT NULL DEFAULT 0');
+  // Which AI tier wrote the storyboard: 'free' (Haiku) or 'customer' (Sonnet).
+  if (!cols.includes('quality')) db.exec('ALTER TABLE video_jobs ADD COLUMN quality TEXT');
   return db;
 }
 

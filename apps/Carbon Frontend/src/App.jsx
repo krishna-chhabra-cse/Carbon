@@ -12,6 +12,7 @@ import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
 import NotFound from './pages/NotFound';
 import { PrivacyPolicy, Terms } from './pages/Legal';
+import Pricing from './pages/Pricing';
 import Admin from './pages/Admin';
 import Dashboard from './pages/Dashboard';
 import { AuthProvider } from './lib/auth';
@@ -39,6 +40,7 @@ export default function App() {
             <Route path="/roast" element={<RoastPage />} />
             <Route path="/roast/:id" element={<RoastPage />} />
             <Route path="/admin" element={<Admin />} />
+            <Route path="/pricing" element={<Pricing />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="*" element={<NotFound />} />

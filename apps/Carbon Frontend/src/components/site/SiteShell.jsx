@@ -8,6 +8,7 @@ const links = [
   { to: '/create', label: 'Create' },
   { to: '/roast', label: 'Roast' },
   { to: '/app', label: 'Go deeper' },
+  { to: '/pricing', label: 'Pricing' },
 ];
 
 function Logo() {
@@ -88,6 +89,7 @@ export function SiteFooter() {
         <div className="flex gap-6">
           <Link to="/roast" className="hover:text-white">Roast my codebase</Link>
           <Link to="/app" className="hover:text-white">Go deeper</Link>
+          <Link to="/pricing" className="hover:text-white">Pricing &amp; refunds</Link>
           <Link to="/privacy" className="hover:text-white">Privacy</Link>
           <Link to="/terms" className="hover:text-white">Terms</Link>
           <a href="https://github.com/krishna-chhabra-cse/Carbon" className="hover:text-white" target="_blank" rel="noreferrer">GitHub</a>

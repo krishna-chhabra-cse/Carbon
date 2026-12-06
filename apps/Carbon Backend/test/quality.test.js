@@ -2,7 +2,8 @@
 // show off, Data Story only for repos with real traction, and no filler
 // numbers on screen. node --test.
 process.env.NODE_ENV = 'test';
-delete process.env.GEMINI_API_KEY;
+process.env.GEMINI_API_KEY = '';
+process.env.ANTHROPIC_API_KEY = ''; // keep keys from .env out of the tests
 
 const test = require('node:test');
 const assert = require('node:assert/strict');

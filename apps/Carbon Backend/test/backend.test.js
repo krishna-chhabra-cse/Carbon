@@ -1,7 +1,8 @@
 // Backend tests: node --test (run with `npm test`). Uses an in-memory DB.
 process.env.NODE_ENV = 'test';
 process.env.AUTH_DEV_BYPASS = 'false';
-delete process.env.GEMINI_API_KEY;
+process.env.GEMINI_API_KEY = '';
+process.env.ANTHROPIC_API_KEY = ''; // keep keys from .env out of the tests
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -61,9 +62,9 @@ test(`free quota: ${FREE_PER_DAY} videos per rolling day, failed jobs don't coun
   assert.equal(r.code, 'FREE_LIMIT');
   assert.ok(usage(u).freeResetsAt > Date.now());
   addJob('someone-else', { ago: '-2 days' });
-  // Credits bypass the free limit.
+  // Customers get more drafts a day; credits are kept for HD unlocks.
   u = makeUser('quota-user', 3);
-  assert.equal(pickTier(u, '2.2.2.2').tier, 'paid');
+  assert.equal(pickTier(u, '2.2.2.2').tier, 'free');
 });
 
 test('free quota: older jobs age out of the window', () => {

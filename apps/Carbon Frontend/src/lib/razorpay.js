@@ -1,6 +1,7 @@
 // Razorpay Checkout: create an order on our backend, open the popup, then
 // verify the signature on our backend so credits are added.
 import { api } from './api';
+import { videosLabel } from './pricing';
 
 function loadScript() {
   if (window.Razorpay) return Promise.resolve();
@@ -13,7 +14,7 @@ function loadScript() {
   });
 }
 
-export async function buyPack(pack = 'creator', { email, name } = {}) {
+export async function buyPack(pack = 'single', { email, name } = {}) {
   const order = await api('/api/billing/order', { method: 'POST', body: { pack } });
   await loadScript();
   return new Promise((resolve, reject) => {
@@ -23,7 +24,7 @@ export async function buyPack(pack = 'creator', { email, name } = {}) {
       amount: order.amount,
       currency: order.currency,
       name: 'Carbon',
-      description: `${order.pack.name}: ${order.pack.credits} HD launch videos`,
+      description: `${videosLabel(order.pack.credits)}, no watermark`,
       prefill: { email: email || '', name: name || '' },
       theme: { color: '#ff5b1f' },
       handler: async (resp) => {

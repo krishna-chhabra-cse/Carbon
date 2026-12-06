@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 process.env.GEMINI_API_KEY = 'test-key';
+process.env.ANTHROPIC_API_KEY = '';
 delete process.env.GEMINI_MODEL;
 delete process.env.GEMINI_FAST_MODEL;
 const { generateJson, noThinkingConfig } = require('../lib/gemini');
@@ -112,5 +113,6 @@ test('the brief and storyboard calls carry their time limits', async () => {
     assert.ok(r.timeout <= 10000 && r.deadline <= 15000);
   }
   const d = directorRequest(facts, null, null);
-  assert.ok(d.deadline <= 90000 && d.timeout <= 40000);
+  // Queued job, nobody waiting: room for Sonnet, still capped.
+  assert.ok(d.deadline <= 150000 && d.timeout <= 90000 && d.timeout < d.deadline);
 });
