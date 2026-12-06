@@ -17,8 +17,8 @@
 const fs = require('fs');
 const path = require('path');
 const { generateJson } = require('../lib/gemini');
-const { ALL_STYLES, MUSIC, MOODS, PLATFORMS, FORMATS, pickStyle, lookFromBrief, formatsFor, formatFromBrief } = require('./looks');
-const { supportsInput, defaultMusic, styleGuide } = require('./catalog');
+const { ALL_STYLES, MUSIC, MOODS, PLATFORMS, FORMATS, pickStyle, lookFromBrief, formatsFor, formatFromBrief, focusNeed, FOCUS_REASON } = require('./looks');
+const { supportsInput, defaultMusic, styleGuide, shows, autoOk } = require('./catalog');
 const { factsForPrompt, formatStat, clip } = require('./storyboard');
 
 const INTERVIEWER = fs.readFileSync(path.join(__dirname, '..', 'prompts', 'interviewer.v1.md'), 'utf8');
@@ -202,9 +202,17 @@ async function recommendLook(facts, brief, { llm = generateJson } = {}) {
     }).catch(() => null);
     const d = res?.data;
     // A style must exist and work for this input (Data Story needs a repo…).
-    const usable = (s) => ALL_STYLES.includes(s) && supportsInput(s, facts.type);
+    const usable = (s) => ALL_STYLES.includes(s) && supportsInput(s, facts.type) && autoOk(s, facts);
     if (d && usable(d.style)) {
-      const alt = usable(d.alternative) && d.alternative !== d.style ? d.alternative : null;
+      // The pick must be able to show what the creator asked to show off (a
+      // chart-only style can't show their code). If it can't, take the
+      // stylist's second choice, then the best match from their answers.
+      const need = focusNeed(facts, brief);
+      if (!shows(d.style, need)) {
+        const swap = usable(d.alternative) && shows(d.alternative, need) ? d.alternative : lookFromBrief(facts, brief)?.style;
+        if (swap) Object.assign(d, { style: swap, music: defaultMusic(swap), reason: FOCUS_REASON[need] });
+      }
+      const alt = usable(d.alternative) && d.alternative !== d.style && shows(d.alternative, need) ? d.alternative : null;
       // The video type must exist for this input (no "numbers" for a website…).
       const llmFormat = formatsFor(facts.type).includes(d.format) ? d.format : null;
       return {

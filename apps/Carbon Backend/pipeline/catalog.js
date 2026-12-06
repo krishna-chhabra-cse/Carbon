@@ -12,6 +12,11 @@
 //              video types (formats) and layouts apply.
 //    directed  a style that tells its own story: its own scene list, motion
 //              and transitions. It has no video type; lengths per style.
+//  Each style also says what it can put on screen (`shows`: real code, real
+//  numbers, the live site), so a creator who asked to show their code is
+//  never given a style that has no code scene. A style may set
+//  `auto.minStars`: below that, Carbon never picks it by itself (the creator
+//  still can).
 //  If the file can't be read, only the classic looks are offered.
 // ============================================================
 
@@ -29,7 +34,7 @@ function load() {
     return all.filter((s) => s.status === 'available' && (s.engine === 'classic' ? CLASSIC.includes(s.id) : s.engine === 'directed'));
   } catch (err) {
     console.warn(`[catalog] ${CATALOG_FILE} unreadable (${err.message}); offering classic looks only`);
-    return CLASSIC.map((id) => ({ id, version: 1, status: 'available', engine: 'classic', name: id, category: 'Classic', tagline: '', description: '', bestFor: [], inputs: ['repo', 'site'], lengths: [30, 15], music: id, preview: { poster: `/media/style-${id}.jpg` } }));
+    return CLASSIC.map((id) => ({ id, version: 1, status: 'available', engine: 'classic', name: id, category: 'Classic', tagline: '', description: '', bestFor: [], inputs: ['repo', 'site'], shows: ['code', 'numbers', 'site'], lengths: [30, 15], music: id, preview: { poster: `/media/style-${id}.jpg` } }));
   }
 }
 
@@ -43,6 +48,18 @@ const styleInfo = (id) => byId.get(id) || null;
 const isDirected = (id) => styleInfo(id)?.engine === 'directed';
 const supportsInput = (id, type) => Boolean(styleInfo(id)?.inputs?.includes(type));
 const stylesFor = (type) => ALL_STYLES.filter((id) => supportsInput(id, type));
+// Can this style put `what` ('code' | 'numbers' | 'site') on screen?
+const shows = (id, what) => !what || Boolean(styleInfo(id)?.shows?.includes(what));
+// May Carbon pick this style by itself for these facts? (Data Story is a film
+// about a repo's numbers: without real traction it has nothing to chart.)
+function autoOk(id, facts) {
+  const min = styleInfo(id)?.auto?.minStars;
+  if (!min) return true;
+  const stars = (facts?.numbers || []).find((n) => n.key === 'stars')?.value || 0;
+  return stars >= min;
+}
+// The styles Carbon may choose from by itself for these facts.
+const autoStyles = (facts) => stylesFor(facts?.type || 'repo').filter((id) => autoOk(id, facts));
 // A style's own soundtrack (a directed style borrows one of the seven tracks).
 const defaultMusic = (id) => (CLASSIC.includes(id) ? id : styleInfo(id)?.music || 'hud');
 
@@ -109,14 +126,16 @@ const publicCatalog = () =>
     preview: { poster: s.preview?.poster || null, clip: s.preview?.clip || null },
   }));
 
+const SHOWS_TEXT = { code: 'real code', numbers: 'real numbers', site: 'the live site' };
 // The style list the stylist and director choose from, for a prompt.
 const styleGuide = (type) =>
   stylesFor(type)
     .map((id) => {
       const s = styleInfo(id);
       const kind = s.engine === 'classic' ? 'classic launch film' : 'own story';
-      return `- \`${id}\` (${s.name}, ${kind}): ${s.description} Best for: ${(s.bestFor || []).join(', ') || 'anything'}.`;
+      const can = (s.shows || []).filter((w) => w !== 'site' || type === 'site').map((w) => SHOWS_TEXT[w]);
+      return `- \`${id}\` (${s.name}, ${kind}): ${s.description} Best for: ${(s.bestFor || []).join(', ') || 'anything'}. Can show: ${can.join(', ') || 'words only'}.`;
     })
     .join('\n');
 
-module.exports = { CATALOG, CATALOG_FILE, CLASSIC, DIRECTED, ALL_STYLES, FRAMES, styleInfo, isDirected, supportsInput, stylesFor, defaultMusic, scenesFor, checkStyle, planDirection, publicCatalog, styleGuide };
+module.exports = { CATALOG, CATALOG_FILE, CLASSIC, DIRECTED, ALL_STYLES, FRAMES, styleInfo, isDirected, supportsInput, stylesFor, shows, autoOk, autoStyles, defaultMusic, scenesFor, checkStyle, planDirection, publicCatalog, styleGuide };

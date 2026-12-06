@@ -51,9 +51,12 @@ const Headline: React.FC<SceneProps> = ({ sb, accent }) => {
   );
 };
 
-const Bars: React.FC<SceneProps> = ({ sb, accent }) => {
+const Bars: React.FC<SceneProps> = (props) => {
+  const { sb, accent } = props;
   const { frame } = useScene();
   const nums = (sb.numbers ?? []).slice(0, 4);
+  // One bar is not a chart: show what's inside instead.
+  if (nums.length < 2) return <Topics {...props} />;
   const maxExp = Math.max(1, Math.ceil(Math.log10(Math.max(10, ...nums.map(rawOf)))));
   const W = 1200;
   const xOf = (v: number) => (Math.log10(Math.max(1, v)) / maxExp) * W;
@@ -96,12 +99,25 @@ const Donut: React.FC<SceneProps> = ({ sb, accent }) => {
   const C = 2 * Math.PI * R;
   const total = langs.reduce((a, l) => a + l.pct, 0) || 1;
   let acc = 0;
-  if (!langs.length) {
-    // No language data (rare): list the repo's topics instead of drawing a chart.
+  if (langs.length < 2) {
+    // A one-slice donut says nothing. Show the build facts as a fact sheet:
+    // the language, the licence and the topics, all from GitHub.
+    const rows: [string, string][] = [
+      ["Language", langs[0] ? `${langs[0].name} · ${langs[0].pct}%` : sb.meta?.language || ""],
+      ["License", sb.meta?.license || ""],
+      ["Topics", (sb.meta?.topics ?? []).slice(0, 4).join(" · ")],
+    ].filter(([, v]) => v) as [string, string][];
     return (
       <AbsoluteFill>
         <Kicker style={{ position: "absolute", left: 120, top: 110 }}>Built with</Kicker>
-        <div style={{ position: "absolute", left: 120, top: 200, fontFamily: grotesk, fontWeight: 700, fontSize: 90, color: INK }}>{(sb.meta?.topics ?? []).slice(0, 4).join(" · ") || sb.meta?.language}</div>
+        <div style={{ position: "absolute", left: 120, top: 150, fontFamily: grotesk, fontWeight: 700, fontSize: 72, color: INK, letterSpacing: "-0.02em", opacity: grow(frame, 0, 18) }}>{sb.title.title}, in brief.</div>
+        {rows.map(([k, v], i) => (
+          <div key={k} style={{ position: "absolute", left: 120, top: 340 + i * 170, width: 1680, borderTop: `2px solid ${i === 0 ? accent : GRID}`, paddingTop: 26, display: "flex", alignItems: "baseline", opacity: grow(frame, 12 + i * 14, 20), translate: `0px ${(1 - grow(frame, 12 + i * 14, 30)) * 24}px` }}>
+            <Kicker style={{ width: 360 }}>{k}</Kicker>
+            <span style={{ fontFamily: grotesk, fontWeight: 600, fontSize: fit(v, 64, 1300, 0.55), color: INK }}>{v}</span>
+          </div>
+        ))}
+        <Source sb={sb} />
       </AbsoluteFill>
     );
   }

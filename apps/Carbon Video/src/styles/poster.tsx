@@ -74,6 +74,8 @@ const Name: React.FC<SceneProps> = ({ sb, accent, index, total }) => {
         <Rise text={t} at={4} size={size} color="#ffffff" />
       </div>
       <div style={{ position: "absolute", left: 80, bottom: 120, height: 22, width: 1760 * ramp(frame, 44, 14), background: accent }} />
+      {/* What it is, in the first seconds (the big tagline comes later). */}
+      <div style={{ position: "absolute", left: 80, bottom: 54, width: 1760, fontFamily: sans, fontWeight: 600, fontSize: 40, color: "#ffffff", opacity: ramp(frame, 50, 12), whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{sb.title.caption}</div>
     </AbsoluteFill>
   );
 };

@@ -19,8 +19,8 @@
 const fs = require('fs');
 const path = require('path');
 const { generateJson } = require('../lib/gemini');
-const { STYLES, ALL_STYLES, MUSIC, LENGTHS, pickStyle, lookFromBrief, pickLayout, validFormat, hashOf } = require('./looks');
-const { styleInfo, isDirected, supportsInput, defaultMusic, planDirection, styleGuide } = require('./catalog');
+const { STYLES, ALL_STYLES, MUSIC, LENGTHS, pickStyle, lookFromBrief, focusNeed, pickLayout, validFormat, hashOf } = require('./looks');
+const { styleInfo, isDirected, supportsInput, defaultMusic, planDirection, styleGuide, shows, autoOk } = require('./catalog');
 
 const PROMPT_VERSION = 'director.v5';
 const PROMPT_TEMPLATE = fs.readFileSync(path.join(__dirname, '..', 'prompts', `${PROMPT_VERSION}.md`), 'utf8');
@@ -58,7 +58,10 @@ function resolveLook(f, copy, { style: requested = 'auto', music: requestedMusic
     return pick(requested, null, 'user', '');
   }
   if (preset && usable(preset.style)) return pick(preset.style, preset.music, ['llm', 'brief'].includes(preset.source) ? preset.source : 'llm', preset.reason);
-  if (usable(copy?.style)) return pick(copy.style, copy.music, 'llm', copy.styleReason);
+  // The director's own pick must be able to show what the creator asked to
+  // show off, and have the data the style is built on.
+  const need = focusNeed(f, brief);
+  if (usable(copy?.style) && shows(copy.style, need) && autoOk(copy.style, f)) return pick(copy.style, copy.music, 'llm', copy.styleReason);
   const fromBrief = lookFromBrief(f, brief);
   if (fromBrief && usable(fromBrief.style)) return pick(fromBrief.style, fromBrief.music, 'brief', fromBrief.reason);
   const auto = pickStyle('auto', f);
@@ -97,6 +100,10 @@ function toAccent(color) {
 }
 
 // 76543 → { value: 76, suffix: 'K+' }. Floors so the claim is never inflated.
+// The numbers worth putting on screen: real, above zero, and not the count of
+// languages (a "4 languages" bar says nothing about a product).
+const realNumbers = (f) => (f.numbers || []).filter((n) => n.value > 0 && n.key !== 'languages');
+
 function formatStat(n) {
   if (n >= 1e6) return { value: Math.floor(n / 1e6), suffix: 'M+' };
   if (n >= 10000) return { value: Math.floor(n / 1000), suffix: 'K+' };
@@ -199,7 +206,7 @@ function factsForPrompt(f) {
     name: f.name,
     url: f.displayUrl,
     description: f.description,
-    numbers: f.numbers.map((n) => ({ key: n.key, label: n.label, value: n.value })),
+    numbers: realNumbers(f).map((n) => ({ key: n.key, label: n.label, value: n.value })),
     commands: f.commands.map((c, i) => ({ index: i, command: c })),
     snippets: f.snippets.map((s, i) => ({ index: i, lang: s.lang, code: s.code })),
     headings: f.headings,
@@ -312,7 +319,8 @@ function assemble(f, copy, { watermark, style: requestedStyle = 'auto', music: r
   let slot3;
   const sections = ['SIG 01 · scan', '', '', 'SIG 04 · features', 'SIG 05 · start'];
   if (isRepo) {
-    const stat = f.numbers.find((n) => n.key === c.statKey) || f.numbers[0];
+    const shown = realNumbers(f);
+    const stat = shown.find((n) => n.key === c.statKey) || shown[0] || f.numbers[0] || { key: 'stars', label: 'GitHub stars', value: 0 };
     const fmt = formatStat(stat.value);
     slot2 = {
       kind: 'stat',
@@ -385,9 +393,7 @@ function assemble(f, copy, { watermark, style: requestedStyle = 'auto', music: r
         .filter((s) => s.title),
     },
     // Every real number we have (the "numbers" type); floored, never invented.
-    numbers: isRepo
-      ? f.numbers.filter((n) => n.value > 0).slice(0, 4).map((n) => ({ ...formatStat(n.value), label: clip(n.label, 22) }))
-      : [],
+    numbers: isRepo ? realNumbers(f).slice(0, 4).map((n) => ({ ...formatStat(n.value), label: clip(n.label, 22) })) : [],
     chromeTitle: clip([f.name, isRepo ? f.language : f.displayUrl, isRepo ? 'OSS' : 'LIVE'].filter(Boolean).join(' · '), 40).toUpperCase(),
     watermark,
     sections,
@@ -435,7 +441,7 @@ function assemble(f, copy, { watermark, style: requestedStyle = 'auto', music: r
       items: (d.api?.items || []).slice(0, 6).map((it) => ({ left: clip(it.left, 48), right: clip(it.right, 80) })),
     },
     numbers: isRepo
-      ? f.numbers.filter((n) => n.value > 0).slice(0, 4).map((n) => {
+      ? realNumbers(f).slice(0, 4).map((n) => {
           const fmt = formatStat(n.value);
           return { value: `${fmt.value}${fmt.suffix}`, label: n.label };
         })
@@ -456,4 +462,4 @@ async function buildStoryboard(facts, { watermark, style, music, preset, brief, 
   return { storyboard, deck, look, usedLlm: Boolean(res), model: res?.model || null, promptVersion: PROMPT_VERSION };
 }
 
-module.exports = { buildStoryboard, assemble, pickStyle, resolveLook, factsForPrompt, directorRequest, schemaFor, STYLES, ALL_STYLES, MUSIC, RESPONSE_SCHEMA, LANG_COLORS, words, fallbackCopy, formatStat, toAccent, fitCode, clip, PROMPT_VERSION };
+module.exports = { realNumbers, buildStoryboard, assemble, pickStyle, resolveLook, factsForPrompt, directorRequest, schemaFor, STYLES, ALL_STYLES, MUSIC, RESPONSE_SCHEMA, LANG_COLORS, words, fallbackCopy, formatStat, toAccent, fitCode, clip, PROMPT_VERSION };

@@ -20,6 +20,11 @@
         "repo",
         "site"
       ],
+      "shows": [
+        "code",
+        "numbers",
+        "site"
+      ],
       "lengths": [
         30,
         15
@@ -101,6 +106,10 @@
       ],
       "inputs": [
         "repo",
+        "site"
+      ],
+      "shows": [
+        "numbers",
         "site"
       ],
       "lengths": [
@@ -221,6 +230,10 @@
         "repo",
         "site"
       ],
+      "shows": [
+        "code",
+        "site"
+      ],
       "lengths": [
         30,
         15
@@ -303,6 +316,10 @@
         "repo",
         "site"
       ],
+      "shows": [
+        "numbers",
+        "site"
+      ],
       "lengths": [
         30,
         15
@@ -383,6 +400,12 @@
       "inputs": [
         "repo"
       ],
+      "shows": [
+        "numbers"
+      ],
+      "auto": {
+        "minStars": 1000
+      },
       "lengths": [
         30,
         15
@@ -462,6 +485,9 @@
         "design-led products"
       ],
       "inputs": [
+        "site"
+      ],
+      "shows": [
         "site"
       ],
       "lengths": [
@@ -546,6 +572,7 @@
         "repo",
         "site"
       ],
+      "shows": [],
       "lengths": [
         30,
         15
@@ -627,6 +654,10 @@
       ],
       "inputs": [
         "repo",
+        "site"
+      ],
+      "shows": [
+        "numbers",
         "site"
       ],
       "lengths": [
@@ -711,6 +742,10 @@
         "repo",
         "site"
       ],
+      "shows": [
+        "numbers",
+        "site"
+      ],
       "lengths": [
         30,
         15
@@ -791,6 +826,10 @@
       ],
       "inputs": [
         "repo"
+      ],
+      "shows": [
+        "code",
+        "numbers"
       ],
       "lengths": [
         30,
@@ -874,6 +913,10 @@
         "repo",
         "site"
       ],
+      "shows": [
+        "code",
+        "site"
+      ],
       "lengths": [
         30,
         15
@@ -954,6 +997,11 @@
         "repo",
         "site"
       ],
+      "shows": [
+        "code",
+        "numbers",
+        "site"
+      ],
       "lengths": [
         30,
         15
@@ -979,6 +1027,11 @@
       ],
       "inputs": [
         "repo",
+        "site"
+      ],
+      "shows": [
+        "code",
+        "numbers",
         "site"
       ],
       "lengths": [
@@ -1007,6 +1060,11 @@
         "repo",
         "site"
       ],
+      "shows": [
+        "code",
+        "numbers",
+        "site"
+      ],
       "lengths": [
         30,
         15
@@ -1031,6 +1089,11 @@
       ],
       "inputs": [
         "repo",
+        "site"
+      ],
+      "shows": [
+        "code",
+        "numbers",
         "site"
       ],
       "lengths": [
@@ -1060,6 +1123,11 @@
         "repo",
         "site"
       ],
+      "shows": [
+        "code",
+        "numbers",
+        "site"
+      ],
       "lengths": [
         30,
         15
@@ -1084,6 +1152,11 @@
       ],
       "inputs": [
         "repo",
+        "site"
+      ],
+      "shows": [
+        "code",
+        "numbers",
         "site"
       ],
       "lengths": [
@@ -1111,6 +1184,11 @@
       ],
       "inputs": [
         "repo",
+        "site"
+      ],
+      "shows": [
+        "code",
+        "numbers",
         "site"
       ],
       "lengths": [
