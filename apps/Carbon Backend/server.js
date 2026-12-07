@@ -46,8 +46,25 @@ app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // ── 2. Rate Limiting (Abuse Control) ──────────────────────────
 
+// Watching a video you asked for: the result page checks progress every 2 s
+// (450 times in 15 minutes), and the player fetches the file in many pieces.
+// These read-only calls get their own, far higher limit, so waiting never
+// locks a visitor out of the site.
+const isWatching = (req) => (req.method === 'GET' || req.method === 'HEAD')
+  && /^\/videos\/[^/]+(\/video\.mp4|\/deck\.pptx)?\/?$/i.test(req.path);
+
+const watchLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: parseInt(process.env.WATCH_RATE_LIMIT_MAX || '3000', 10),
+  skip: (req) => !isWatching(req),
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests from this IP. Please try again later.', code: 'RATE_LIMIT_EXCEEDED' }
+});
+
 // General API rate limiter: 120 requests per 15 minutes
 const generalLimiter = rateLimit({
+  skip: isWatching,
   windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10), // 15 mins
   max: parseInt(process.env.RATE_LIMIT_MAX || '120', 10),
   standardHeaders: true,
@@ -79,6 +96,7 @@ const heavyLimiter = rateLimit({
   message: { error: 'Slow down a little. Try again in a few minutes.', code: 'RATE_LIMIT_EXCEEDED' }
 });
 
+app.use('/api', watchLimiter);
 app.use('/api', generalLimiter);
 app.use('/api/analyze', analyzeLimiter);
 app.use('/api/chat', analyzeLimiter);
